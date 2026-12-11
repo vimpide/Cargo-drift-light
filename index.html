@@ -122,7 +122,7 @@ window.__cdState = 'booting';
 
 const CFG = {
   mainThrust: 80000, rcsThrust: 20000,
-  rotSens: 0.12, rotGain: 20000, stabGain: 6000,
+  rotMaxRate: 4.5, rotCurve: 1.5, rotFullPx: 35, rotGain: 25000, stabGain: 8000,
   grabRange: 3.0, coneDeg: 30, releaseKick: 0.1,
   camPosLag: 8, camRotLag: 10,
   room: { hx: 15, hy: 7.5, hz: 15 },
@@ -422,8 +422,12 @@ async function boot() {
     const scale = joint ? 6 : 1;
     let tx, ty;
     if (lookId !== null) {
-      tx = (-lookDy * CFG.rotSens - wl.x) * CFG.rotGain;
-      ty = (-lookDx * CFG.rotSens - wl.y) * CFG.rotGain;
+      const shape = px => {
+        const n = Math.min(Math.abs(px), 60) / CFG.rotFullPx;
+        return Math.sign(px) * CFG.rotMaxRate * Math.pow(n, CFG.rotCurve);
+      };
+      tx = (shape(-lookDy) - wl.x) * CFG.rotGain;
+      ty = (shape(-lookDx) - wl.y) * CFG.rotGain;
     } else {
       tx = -wl.x * CFG.stabGain;
       ty = -wl.y * CFG.stabGain;
@@ -647,8 +651,9 @@ async function boot() {
       const right = new THREE.Vector3(1, 0, 0).applyQuaternion(tq);
       const up = new THREE.Vector3(0, 1, 0).applyQuaternion(tq);
 
-      const sY = -stick.y - k('KeyW') + k('KeyS');
-      const sX = stick.x + k('KeyD') - k('KeyA');
+      const expo = v => Math.sign(v) * Math.pow(Math.abs(v), 1.5);
+      const sY = expo(-stick.y) - k('KeyW') + k('KeyS');
+      const sX = expo(stick.x) + k('KeyD') - k('KeyA');
       const sU = (holdUp ? 1 : 0) + k('Space') - (holdDown ? 1 : 0) - k('ControlLeft');
 
       tug.resetForces(true); tug.resetTorques(true);
