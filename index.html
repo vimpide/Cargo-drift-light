@@ -115,17 +115,10 @@
   </div>
 </div>
 
-<script type="importmap">
-{
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-    "@dimforge/rapier3d-compat": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.12.0/+esm"
-  }
-}
-</script>
 <script type="module">
-import * as THREE from 'three';
-import RAPIER from '@dimforge/rapier3d-compat';
+import * as THREE from './libs/three.module.js';
+import RAPIER from './libs/rapier.mjs';
+window.__cdState = 'booting';
 
 const CFG = {
   mainThrust: 80000, rcsThrust: 20000,
@@ -732,6 +725,7 @@ async function boot() {
     renderer.setSize(innerWidth, innerHeight);
   });
 
+  window.__cdState = 'ready';
   showMenu();
 }
 
@@ -740,12 +734,21 @@ $('startBtn').addEventListener('click', async () => {
   $('startBtn').textContent = 'LOADING…';
   try { await boot(); $('startScreen').classList.add('hidden'); }
   catch (err) {
+    window.__cdState = 'error';
     $('startBtn').textContent = 'TAP TO RETRY';
-    $('errMsg').textContent = 'Failed to load physics/3D from CDN: ' + err.message + ' — check internet connection and reload.';
+    $('errMsg').textContent = 'Startup failed: ' + err.message + ' — reload the page and try again.';
   }
 });
 </script>
 <script>
+setTimeout(() => {
+  const m = document.getElementById('errMsg');
+  if (m && !m.textContent && window.__cdState !== 'ready') {
+    m.textContent = window.__cdState === 'booting'
+      ? 'Still loading the game engine… if this does not finish in a few seconds, reload the page.'
+      : 'The game module did not start. Update your browser (Chrome 89+) and reload.';
+  }
+}, 8000);
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
 }
