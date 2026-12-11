@@ -21,22 +21,27 @@
     border-radius: 50%; z-index: 3; pointer-events: none; display: none; }
   #stickKnob { position: fixed; width: 48px; height: 48px; background: rgba(120,160,255,.5);
     border-radius: 50%; z-index: 4; pointer-events: none; display: none; }
+  #cross { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 3;
+    color: rgba(160,200,255,.8); font-size: 20px; pointer-events: none; text-shadow: 0 0 4px #000; }
   #buttons { position: fixed; right: 12px; bottom: 14px; z-index: 5;
-    display: grid; grid-template-columns: repeat(2, 76px); gap: 10px; }
-  .btn { width: 76px; height: 56px; border-radius: 12px; border: 1px solid rgba(140,180,255,.5);
+    display: grid; grid-template-columns: repeat(2, 84px); gap: 10px; }
+  .btn { width: 84px; height: 60px; border-radius: 12px; border: 1px solid rgba(140,180,255,.5);
     background: rgba(20,30,60,.55); color: #cfe0ff; font-size: 14px; font-weight: 600;
-    user-select: none; -webkit-user-select: none; touch-action: none; text-align: center; line-height: 56px; }
+    user-select: none; -webkit-user-select: none; touch-action: none; text-align: center; line-height: 60px; }
   .btn.active { background: rgba(90,140,255,.65); }
-  .btn.grabbable { border-color: #4f8; color: #8f8; }
-  #status { position: fixed; top: calc(10px + env(safe-area-inset-top)); left: 12px; z-index: 5;
-    color: #cfe0ff; font-size: 13px; text-shadow: 0 1px 3px #000; pointer-events: none; }
-  #speed { position: fixed; top: calc(10px + env(safe-area-inset-top)); right: 12px; z-index: 5;
-    color: #9fb8e8; font-size: 13px; text-shadow: 0 1px 3px #000; pointer-events: none; text-align: right; }
-  #overlay { position: fixed; inset: 0; z-index: 10; background: rgba(6,10,22,.92); color: #cfe0ff;
+  .btn.grabbable { border-color: #4f8; color: #8f8; animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(80,255,140,.5); } 50% { box-shadow: 0 0 18px 4px rgba(80,255,140,.5); } }
+  #status { position: fixed; top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+    z-index: 5; color: #cfe0ff; font-size: 15px; font-weight: 600; text-align: center;
+    text-shadow: 0 1px 4px #000; pointer-events: none; max-width: 92vw; }
+  #status.go { color: #7dff9e; }
+  #speed { position: fixed; top: calc(34px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+    z-index: 5; color: #9fb8e8; font-size: 12px; text-shadow: 0 1px 3px #000; pointer-events: none; }
+  #overlay { position: fixed; inset: 0; z-index: 10; background: rgba(6,10,22,.94); color: #cfe0ff;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     text-align: center; padding: 24px; gap: 14px; }
   #overlay h1 { font-size: 26px; letter-spacing: 1px; }
-  #overlay p { font-size: 14px; color: #9fb8e8; max-width: 340px; line-height: 1.5; }
+  #overlay p { font-size: 14px; color: #9fb8e8; max-width: 360px; line-height: 1.55; }
   #overlay .start { margin-top: 8px; padding: 14px 42px; border-radius: 14px; border: 1px solid #6a8fd8;
     background: rgba(40,70,150,.5); color: #fff; font-size: 17px; font-weight: 700; }
   #overlay .err { color: #f88; font-size: 13px; max-width: 340px; }
@@ -46,19 +51,21 @@
 <div id="zoneL"></div>
 <div id="zoneR"></div>
 <div id="stickBase"></div><div id="stickKnob"></div>
-<div id="status">No cargo in grabber cone</div>
+<div id="cross">+</div>
+<div id="status"></div>
 <div id="speed"></div>
 <div id="buttons">
   <div class="btn" id="bUp">UP</div><div class="btn" id="bDown">DOWN</div>
-  <div class="btn" id="bKill">KILL&nbsp;ROT</div><div class="btn" id="bGrab">GRAB</div>
+  <div class="btn" id="bKill">STOP&nbsp;SPIN</div><div class="btn" id="bGrab">GRAB</div>
 </div>
 <div id="overlay">
   <h1>CARGO DRIFT</h1>
   <p><b>Pocket prototype (M0+M1).</b> Zero-g tug, one 10&nbsp;t cube.<br><br>
-  <b>Left half:</b> drag = translate (up/down = forward/back, left/right = strafe)<br>
-  <b>Right half:</b> drag = rotate ship<br>
-  <b>UP / DOWN:</b> vertical thrust &nbsp;·&nbsp; <b>KILL ROT:</b> stop spinning<br>
-  <b>GRAB:</b> latch the cube when "IN RANGE", release with a small kick.<br><br>
+  <b>Move:</b> drag the LEFT side of the screen (up = forward).<br>
+  <b>Turn:</b> drag the RIGHT side — release and the ship steadies itself.<br>
+  <b>UP / DOWN</b> buttons = vertical thrust, <b>STOP SPIN</b> = emergency brake.<br>
+  Follow the blue guide line to the orange cube, line up the <b>+</b> with a flat
+  face, then tap <b>GRAB</b>.<br><br>
   Landscape recommended. Nothing stops unless you push it the other way.</p>
   <div class="start" id="startBtn">TAP TO FLY</div>
   <div class="err" id="errMsg"></div>
@@ -78,9 +85,10 @@ import RAPIER from '@dimforge/rapier3d-compat';
 
 const CFG = {
   mainThrust: 80000, rcsThrust: 20000,
-  rotImpulse: 60,          // angular impulse per px of look-drag
-  killGain: 8000,
-  grabRange: 2.0, coneDeg: 30, releaseKick: 0.1,
+  rotSens: 0.025,      // desired turn rate per dragged pixel (rad/s)
+  rotGain: 6000,       // how hard the RCS fights to reach the desired turn rate
+  stabGain: 2500,      // auto-stabilizer when not dragging (rad/s^2 per rad/s of spin)
+  grabRange: 3.0, coneDeg: 30, releaseKick: 0.1,
   camPosLag: 8, camRotLag: 10,
   room: { hx: 15, hy: 7.5, hz: 15 },
 };
@@ -95,12 +103,10 @@ async function boot() {
   const world = new RAPIER.World({ x: 0, y: 0, z: 0 });
   world.timestep = 1 / 60;
 
-  const tugDesc = RAPIER.RigidBodyDesc.dynamic().setTranslation(0, 0, 10);
-  const tug = world.createRigidBody(tugDesc);
+  const tug = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(0, 0, 10));
   world.createCollider(RAPIER.ColliderDesc.cuboid(1, 0.6, 1.6).setDensity(260.4), tug); // ~2000 kg
 
-  const cubeDesc = RAPIER.RigidBodyDesc.dynamic().setTranslation(0, 0, -6);
-  const cube = world.createRigidBody(cubeDesc);
+  const cube = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(0, 0, -6));
   world.createCollider(RAPIER.ColliderDesc.cuboid(1, 1, 1).setDensity(1250), cube); // 10000 kg
 
   const R = CFG.room;
@@ -123,38 +129,90 @@ async function boot() {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0a0e1a);
   const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 500);
+  camera.position.set(0, 2.2, 17);
 
   scene.add(new THREE.HemisphereLight(0x8aa8ff, 0x141a2e, 0.9));
   const sun = new THREE.DirectionalLight(0xffffff, 1.4);
   sun.position.set(30, 40, -20);
   scene.add(sun);
 
+  // starfield
+  {
+    const n = 600, pos = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const v = new THREE.Vector3().randomDirection().multiplyScalar(80 + Math.random() * 140);
+      pos.set([v.x, v.y, v.z], i * 3);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xbfd2ff, size: 0.8 })));
+  }
+
+  // tug + glowing thruster jets
   const tugMesh = new THREE.Mesh(new THREE.BoxGeometry(2, 1.2, 3.2),
     new THREE.MeshLambertMaterial({ color: 0x9fb8e8 }));
   const grabberMesh = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6),
-    new THREE.MeshLambertMaterial({ color: 0x66ff99 }));
+    new THREE.MeshBasicMaterial({ color: 0x445577 }));
   grabberMesh.position.set(0, 0, -2.4);
   tugMesh.add(grabberMesh);
   scene.add(tugMesh);
 
+  const jetMat = new THREE.MeshBasicMaterial({ color: 0xffaa44, transparent: true, opacity: 0.85,
+    blending: THREE.AdditiveBlending, depthWrite: false });
+  const jetGeo = new THREE.ConeGeometry(0.16, 1.0, 8);
+  function makeJet(x, y, z, rotX, rotZ) {
+    const m = new THREE.Mesh(jetGeo, jetMat);
+    m.position.set(x, y, z);
+    m.rotation.set(rotX, 0, rotZ);
+    m.visible = false;
+    tugMesh.add(m);
+    return m;
+  }
+  const jets = {
+    back: makeJet(0, 0, 2.1, Math.PI / 2, 0),
+    front: makeJet(0, 0, -2.1, -Math.PI / 2, 0),
+    left: makeJet(-1.15, 0, 0, 0, Math.PI / 2),
+    right: makeJet(1.15, 0, 0, 0, -Math.PI / 2),
+    top: makeJet(0, -0.75, 0, 0, Math.PI),
+    bottom: makeJet(0, 0.75, 0, 0, 0),
+  };
+  function setJet(mesh, amount) {
+    mesh.visible = amount > 0.05;
+    mesh.scale.set(1, Math.min(1.4, Math.abs(amount)), 1);
+  }
+
+  // cargo cube + edge highlight
   const cubeMesh = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2),
     new THREE.MeshLambertMaterial({ color: 0xd8a04a }));
+  const cubeEdgeMat = new THREE.LineBasicMaterial({ color: 0xffffff });
+  cubeMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2, 2, 2)), cubeEdgeMat));
   scene.add(cubeMesh);
 
-  const wallMat = new THREE.MeshLambertMaterial({ color: 0x38507e, transparent: true, opacity: 0.15 });
+  // room: faint walls + bright edges (far wall is red = delivery target)
+  const wallMat = new THREE.MeshLambertMaterial({ color: 0x38507e, transparent: true, opacity: 0.08 });
+  const edgeMat = new THREE.LineBasicMaterial({ color: 0x4a6ab0 });
+  const farEdgeMat = new THREE.LineBasicMaterial({ color: 0xff5555 });
   for (const [hx, hy, hz, x, y, z] of walls) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(hx * 2, hy * 2, hz * 2), wallMat);
+    const box = new THREE.BoxGeometry(hx * 2, hy * 2, hz * 2);
+    const m = new THREE.Mesh(box, wallMat);
     m.position.set(x, y, z);
     scene.add(m);
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(box), z < 0 ? farEdgeMat : edgeMat);
+    edges.position.set(x, y, z);
+    scene.add(edges);
   }
   const grid = new THREE.GridHelper(R.hx * 2, 15, 0x2a3a5e, 0x1c2740);
   grid.position.y = -R.hy + 0.01;
   scene.add(grid);
 
+  // guide line tug -> cube
+  const guideGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+  const guide = new THREE.Line(guideGeo, new THREE.LineBasicMaterial({ color: 0x6699ff, transparent: true, opacity: 0.55 }));
+  scene.add(guide);
+
   // corner reference markers (visual only)
-  const mkMat = c => new THREE.MeshBasicMaterial({ color: c });
   [[0xff5555, 13, 6, -13], [0x55ff88, -13, 6, -13], [0xffcc55, 13, -6, 13]].forEach(([c, x, y, z]) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.5, 1.5), mkMat(c));
+    const m = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.5, 1.5), new THREE.MeshBasicMaterial({ color: c }));
     m.position.set(x, y, z);
     scene.add(m);
   });
@@ -164,18 +222,8 @@ async function boot() {
   const base = $('stickBase'), knob = $('stickKnob');
   const stick = { x: 0, y: 0 };
   let stickId = null, stickOrigin = null, lookId = null, lookLast = null;
+  let lookDx = 0, lookDy = 0;
   let holdUp = false, holdDown = false, holdKill = false;
-
-  function applyLook(dx, dy) {
-    const q = quatOf(tug);
-    const pitch = new THREE.Vector3(1, 0, 0).applyQuaternion(q);
-    const yaw = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
-    tug.applyTorqueImpulse({
-      x: pitch.x * -dy * CFG.rotImpulse + yaw.x * -dx * CFG.rotImpulse,
-      y: pitch.y * -dy * CFG.rotImpulse + yaw.y * -dx * CFG.rotImpulse,
-      z: pitch.z * -dy * CFG.rotImpulse + yaw.z * -dx * CFG.rotImpulse,
-    }, true);
-  }
 
   zoneL.addEventListener('pointerdown', e => {
     if (stickId !== null) return;
@@ -195,7 +243,8 @@ async function boot() {
       stick.x = dx / max; stick.y = dy / max;
       placeStick(dx, dy);
     } else if (e.pointerId === lookId) {
-      applyLook(e.clientX - lookLast.x, e.clientY - lookLast.y);
+      lookDx += THREE.MathUtils.clamp(e.clientX - lookLast.x, -60, 60);
+      lookDy += THREE.MathUtils.clamp(e.clientY - lookLast.y, -60, 60);
       lookLast = { x: e.clientX, y: e.clientY };
     }
   });
@@ -231,17 +280,21 @@ async function boot() {
   $('bGrab').addEventListener('pointerdown', toggleGrab);
 
   // ---------- grab ----------
-  let joint = null, inRange = false;
-  const V = (v) => new THREE.Vector3(v.x, v.y, v.z);
+  let joint = null, inRange = false, wasLocked = false;
+  const V = v => new THREE.Vector3(v.x, v.y, v.z);
   function quatOf(b) { const r = b.rotation(); return new THREE.Quaternion(r.x, r.y, r.z, r.w); }
+
+  function grabPoint() {
+    const tq = quatOf(tug);
+    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(tq);
+    return V(tug.translation()).add(fwd.multiplyScalar(2.4));
+  }
 
   function checkRange() {
     if (joint) return false;
-    const tp = V(tug.translation()), tq = quatOf(tug), cp = V(cube.translation());
-    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(tq);
-    const gp = tp.clone().add(fwd.multiplyScalar(2.4));
-    const to = cp.clone().sub(gp);
-    return to.length() <= CFG.grabRange + 1.0 && fwd.angleTo(to) <= THREE.MathUtils.degToRad(CFG.coneDeg);
+    const gp = grabPoint(), to = V(cube.translation()).sub(gp);
+    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(quatOf(tug));
+    return to.length() <= CFG.grabRange && fwd.angleTo(to) <= THREE.MathUtils.degToRad(CFG.coneDeg);
   }
 
   function toggleGrab() {
@@ -253,8 +306,7 @@ async function boot() {
     }
     if (!inRange) return;
     const tp = V(tug.translation()), tq = quatOf(tug), cp = V(cube.translation()), cq = quatOf(cube);
-    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(tq);
-    const P = tp.clone().add(fwd.multiplyScalar(2.4));
+    const P = grabPoint();
     const qi = q => q.clone().invert();
     const a1 = P.clone().sub(tp).applyQuaternion(qi(tq));
     const a2 = P.clone().sub(cp).applyQuaternion(qi(cq));
@@ -265,8 +317,54 @@ async function boot() {
     joint = world.createImpulseJoint(jd, tug, cube, true);
   }
 
-  // ---------- main loop ----------
+  // ---------- rotation control (rate control + auto-stabilizer) ----------
+  function rotControl() {
+    const q = quatOf(tug);
+    const w = V(tug.angvel());
+    const wl = w.applyQuaternion(q.clone().invert());
+    const scale = joint ? 6 : 1;
+    let tx, ty;
+    if (lookId !== null) {
+      tx = (-lookDy * CFG.rotSens - wl.x) * CFG.rotGain;
+      ty = (-lookDx * CFG.rotSens - wl.y) * CFG.rotGain;
+    } else {
+      tx = -wl.x * CFG.stabGain;
+      ty = -wl.y * CFG.stabGain;
+    }
+    const tz = -wl.z * CFG.stabGain;
+    if (holdKill) { tx = -wl.x * CFG.rotGain * 2; ty = -wl.y * CFG.rotGain * 2; tz = -wl.z * CFG.rotGain * 2; }
+    const t = new THREE.Vector3(tx * scale, ty * scale, tz * scale).applyQuaternion(q);
+    tug.addTorque({ x: t.x, y: t.y, z: t.z }, true);
+    lookDx = lookDy = 0;
+  }
+
+  // ---------- tutorial ----------
   const statusEl = $('status'), speedEl = $('speed'), bGrab = $('bGrab');
+  let tut = 0;
+  function updateTutorial(dist) {
+    let msg = '', go = false;
+    if (tut === 0) {
+      msg = '1/4 — Drag the LEFT side to move. Follow the blue line to the orange cube (' + dist.toFixed(0) + ' m).';
+      if (dist < 14) tut = 1;
+    } else if (tut === 1) {
+      msg = '2/4 — Slow down. Turn so the + sits on a flat face of the cube (' + dist.toFixed(1) + ' m).';
+      if (inRange) tut = 2;
+    } else if (tut === 2) {
+      msg = '3/4 — IN RANGE! Tap GRAB now.';
+      go = true;
+      if (joint) tut = 3;
+    } else if (tut === 3) {
+      msg = '4/4 — Locked on! Gently push it toward the RED wall, then tap GRAB to let go.';
+      if (wasLocked && !joint) tut = 4;
+    } else {
+      msg = joint ? 'Cargo locked — GRAB to release.' : 'Free flight. Grab the cube again any time.';
+    }
+    wasLocked = !!joint;
+    statusEl.textContent = msg;
+    statusEl.classList.toggle('go', go || !!joint);
+  }
+
+  // ---------- main loop ----------
   let last = performance.now();
 
   function tick(now) {
@@ -288,11 +386,7 @@ async function boot() {
       .add(up.multiplyScalar(sU * CFG.rcsThrust));
     tug.addForce({ x: f.x, y: f.y, z: f.z }, true);
 
-    const kill = holdKill || keys.has('KeyX');
-    if (kill) {
-      const w = tug.angvel();
-      tug.addTorque({ x: -w.x * CFG.killGain, y: -w.y * CFG.killGain, z: -w.z * CFG.killGain }, true);
-    }
+    rotControl();
 
     inRange = checkRange();
     world.step();
@@ -302,14 +396,25 @@ async function boot() {
     cubeMesh.position.copy(V(cube.translation()));
     cubeMesh.quaternion.copy(quatOf(cube));
 
-    const camTarget = new THREE.Vector3(0, 2.2, 7).applyQuaternion(quatOf(tug)).add(V(tug.translation()));
+    const tp = V(tug.translation()), cp = V(cube.translation());
+    const gp = grabPoint();
+    guideGeo.attributes.position.setXYZ(0, gp.x, gp.y, gp.z);
+    guideGeo.attributes.position.setXYZ(1, cp.x, cp.y, cp.z);
+    guideGeo.attributes.position.needsUpdate = true;
+    guide.visible = !joint;
+
+    const camTarget = new THREE.Vector3(0, 2.2, 7).applyQuaternion(quatOf(tug)).add(tp);
     camera.position.lerp(camTarget, 1 - Math.exp(-CFG.camPosLag * dt));
     camera.quaternion.slerp(quatOf(tug), 1 - Math.exp(-CFG.camRotLag * dt));
 
+    setJet(jets.back, sY); setJet(jets.front, -sY);
+    setJet(jets.right, sX); setJet(jets.left, -sX);
+    setJet(jets.bottom, sU); setJet(jets.top, -sU);
+
     grabberMesh.material.color.set(joint ? 0xff4444 : inRange ? 0x66ff99 : 0x445577);
+    cubeEdgeMat.color.set(joint ? 0x66ddff : inRange ? 0x66ff99 : 0xffffff);
     bGrab.classList.toggle('grabbable', inRange && !joint);
-    statusEl.textContent = joint ? 'CARGO LOCKED — GRAB to release'
-      : inRange ? 'IN RANGE — GRAB to latch' : 'No cargo in grabber cone';
+    updateTutorial(tp.distanceTo(cp));
     const lv = tug.linvel();
     speedEl.textContent = Math.hypot(lv.x, lv.y, lv.z).toFixed(1) + ' m/s';
 

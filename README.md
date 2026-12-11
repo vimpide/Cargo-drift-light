@@ -27,12 +27,13 @@ folder and visit `http://localhost:8000`.
 | Control | Action |
 | --- | --- |
 | Left half drag | Translate: up/down = forward/back, left/right = strafe |
-| Right half drag | Rotate ship (pitch/yaw) |
+| Right half drag | Turn the ship — **release and the auto-stabilizer stops the spin** |
 | UP / DOWN (hold) | Vertical thrust |
-| KILL ROT (hold) | Auto counter-thrust to zero spin |
-| GRAB | Latch cube when "IN RANGE" / release with a small kick |
+| STOP SPIN | Emergency rotation brake |
+| GRAB | Latch cube when "IN RANGE" (button glows) / release with a small kick |
 
-Desktop fallback: WASD + Space/Ctrl, mouse drag = rotate, X = kill rotation, F = grab.
+A blue guide line always points at the cargo, and a 4-step tutorial walks through
+the first grab. Desktop fallback: WASD + Space/Ctrl, mouse drag = turn, X = stop spin, F = grab.
 
 ## Exit tests (same as the doc)
 
