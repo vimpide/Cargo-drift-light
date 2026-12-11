@@ -1,4 +1,4 @@
-const CACHE = 'cargo-drift-v4';
+const CACHE = 'cargo-drift-v5';
 const PRECACHE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './libs/three.module.js', './libs/rapier.mjs'];
 
 self.addEventListener('install', e => {

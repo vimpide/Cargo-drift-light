@@ -166,6 +166,8 @@ async function boot() {
     [0.5, R.hy, R.hz, -R.hx - 0.5, 0, 0], [0.5, R.hy, R.hz, R.hx + 0.5, 0, 0],
     [R.hx, R.hy, 0.5, 0, 0, -R.hz - 0.5], [R.hx, R.hy, 0.5, 0, 0, R.hz + 0.5],
   ];
+  const colliderKind = new Map();  // collider handle -> 'tug' | 'cargo' | 'wall'
+  colliderKind.set(tugCol.handle, 'tug');
   const wallHandles = new Set();
   for (const [hx, hy, hz, x, y, z] of walls) {
     const b = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x, y, z));
@@ -173,9 +175,6 @@ async function boot() {
     wallHandles.add(wcol.handle);
     colliderKind.set(wcol.handle, 'wall');
   }
-
-  const colliderKind = new Map();  // collider handle -> 'tug' | 'cargo' | 'wall'
-  colliderKind.set(tugCol.handle, 'tug');
 
   // ---------- visuals ----------
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
