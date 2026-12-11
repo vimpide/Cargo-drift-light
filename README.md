@@ -4,9 +4,12 @@ Phone-light version of the Cargo Drift prototype: one `index.html`, no install,
 no build tools, no GPU required. Runs in any modern mobile browser (also works on desktop)
 and ships as a real Android APK via Capacitor + GitHub Actions.
 
-Same scope and tuning as the Godot version: 2 t tug, 80 kN main / 20 kN RCS thrusters,
-zero gravity, zero damping, 10 t cargo cube, 2 m / 30° grabber cone, magnetic lock,
-0.1 m/s release kick.
+Scope: full M0–M2 from the design doc — 2 t tug, 80 kN main / 20 kN RCS thrusters, zero
+gravity, zero damping, three cargo types (10 t cube, 25 t beam, 15 t fragile tank),
+three scripted jobs with a job-select menu, magnetic grabber (2 m / 30° cone), impact
+damage with strikes, dock ring with tolerance check (speed < 0.8 m/s, alignment < 10°,
+offset < 1 m), docking HUD, score screen with best times. The debris "yard" (M3) is
+deliberately deferred.
 
 ## Install as an Android app (APK)
 

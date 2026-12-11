@@ -31,20 +31,41 @@
   .btn.active { background: rgba(90,140,255,.65); }
   .btn.grabbable { border-color: #4f8; color: #8f8; animation: pulse 1s infinite; }
   @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(80,255,140,.5); } 50% { box-shadow: 0 0 18px 4px rgba(80,255,140,.5); } }
+  #hudMenu { position: fixed; top: calc(10px + env(safe-area-inset-top)); right: 12px; z-index: 6;
+    width: 64px; height: 40px; line-height: 40px; font-size: 12px; }
   #status { position: fixed; top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
     z-index: 5; color: #cfe0ff; font-size: 15px; font-weight: 600; text-align: center;
-    text-shadow: 0 1px 4px #000; pointer-events: none; max-width: 92vw; }
+    text-shadow: 0 1px 4px #000; pointer-events: none; max-width: 70vw; }
   #status.go { color: #7dff9e; }
   #speed { position: fixed; top: calc(34px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
     z-index: 5; color: #9fb8e8; font-size: 12px; text-shadow: 0 1px 3px #000; pointer-events: none; }
-  #overlay { position: fixed; inset: 0; z-index: 10; background: rgba(6,10,22,.94); color: #cfe0ff;
+  #dockPanel { position: fixed; left: 12px; top: 50%; transform: translateY(-50%); z-index: 5;
+    background: rgba(10,16,34,.72); border: 1px solid rgba(100,140,220,.4); border-radius: 10px;
+    padding: 10px 12px; font-size: 12px; color: #cfe0ff; pointer-events: none; line-height: 1.7; }
+  #dockPanel .ok { color: #7dff9e; } #dockPanel .bad { color: #ff7d7d; }
+  #dockPanel h3 { font-size: 11px; color: #9fb8e8; margin-bottom: 4px; letter-spacing: 1px; }
+  #flash { position: fixed; inset: 0; z-index: 7; background: #f33; opacity: 0;
+    pointer-events: none; transition: opacity .5s; }
+  .screen { position: fixed; inset: 0; z-index: 10; background: rgba(6,10,22,.94); color: #cfe0ff;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    text-align: center; padding: 24px; gap: 14px; }
-  #overlay h1 { font-size: 26px; letter-spacing: 1px; }
-  #overlay p { font-size: 14px; color: #9fb8e8; max-width: 360px; line-height: 1.55; }
-  #overlay .start { margin-top: 8px; padding: 14px 42px; border-radius: 14px; border: 1px solid #6a8fd8;
-    background: rgba(40,70,150,.5); color: #fff; font-size: 17px; font-weight: 700; }
-  #overlay .err { color: #f88; font-size: 13px; max-width: 340px; }
+    text-align: center; padding: 20px; gap: 12px; overflow-y: auto; }
+  .screen h1 { font-size: 26px; letter-spacing: 1px; }
+  .screen p { font-size: 13px; color: #9fb8e8; max-width: 380px; line-height: 1.5; }
+  .cards { display: flex; flex-direction: column; gap: 10px; width: min(92vw, 420px); }
+  .card { border: 1px solid rgba(120,160,255,.45); border-radius: 12px; padding: 12px 16px;
+    background: rgba(20,30,60,.5); text-align: left; }
+  .card:active { background: rgba(60,90,180,.5); }
+  .card h2 { font-size: 16px; margin-bottom: 2px; }
+  .card .cargo { font-size: 12px; color: #ffd98a; }
+  .card .desc { font-size: 12px; color: #9fb8e8; }
+  .card .best { font-size: 12px; color: #7dff9e; }
+  .row { display: flex; gap: 12px; }
+  .action { padding: 12px 30px; border-radius: 12px; border: 1px solid #6a8fd8;
+    background: rgba(40,70,150,.5); color: #fff; font-size: 16px; font-weight: 700; }
+  .stats { font-size: 15px; line-height: 2; color: #cfe0ff; }
+  .stats b { color: #ffd98a; }
+  #errMsg { color: #f88; font-size: 13px; max-width: 340px; }
+  .hidden { display: none !important; }
 </style>
 </head>
 <body>
@@ -54,21 +75,44 @@
 <div id="cross">+</div>
 <div id="status"></div>
 <div id="speed"></div>
+<div id="dockPanel" class="hidden">
+  <h3>DOCKING</h3>
+  <div id="dpSpeed"></div>
+  <div id="dpAlign"></div>
+  <div id="dpOffset"></div>
+</div>
+<div id="flash"></div>
 <div id="buttons">
   <div class="btn" id="bUp">UP</div><div class="btn" id="bDown">DOWN</div>
   <div class="btn" id="bKill">STOP&nbsp;SPIN</div><div class="btn" id="bGrab">GRAB</div>
 </div>
-<div id="overlay">
+<div class="btn hidden" id="hudMenu">MENU</div>
+
+<div class="screen" id="startScreen">
   <h1>CARGO DRIFT</h1>
-  <p><b>Pocket prototype (M0+M1).</b> Zero-g tug, one 10&nbsp;t cube.<br><br>
-  <b>Move:</b> drag the LEFT side of the screen (up = forward).<br>
-  <b>Turn:</b> drag the RIGHT side — release and the ship steadies itself.<br>
-  <b>UP / DOWN</b> buttons = vertical thrust, <b>STOP SPIN</b> = emergency brake.<br>
-  Follow the blue guide line to the orange cube, line up the <b>+</b> with a flat
-  face, then tap <b>GRAB</b>.<br><br>
-  Landscape recommended. Nothing stops unless you push it the other way.</p>
-  <div class="start" id="startBtn">TAP TO FLY</div>
-  <div class="err" id="errMsg"></div>
+  <p><b>Pocket prototype.</b> Zero-g tug, three cargo jobs, one dock.<br>
+  Momentum is the real enemy.</p>
+  <div class="action" id="startBtn">TAP TO FLY</div>
+  <div id="errMsg"></div>
+</div>
+
+<div class="screen hidden" id="menu">
+  <h1>SELECT JOB</h1>
+  <div class="cards" id="jobCards"></div>
+  <div class="cards">
+    <div class="card" id="freeCard"><h2>Free Flight</h2>
+      <div class="desc">Sandbox — grab the cube, push it around, no objectives.</div></div>
+  </div>
+</div>
+
+<div class="screen hidden" id="result">
+  <h1 id="resTitle"></h1>
+  <div class="stats" id="resStats"></div>
+  <div class="row">
+    <div class="action hidden" id="bNext">NEXT</div>
+    <div class="action" id="bRetry">RETRY</div>
+    <div class="action" id="bMenu2">MENU</div>
+  </div>
 </div>
 
 <script type="importmap">
@@ -85,16 +129,31 @@ import RAPIER from '@dimforge/rapier3d-compat';
 
 const CFG = {
   mainThrust: 80000, rcsThrust: 20000,
-  rotSens: 0.025,      // desired turn rate per dragged pixel (rad/s)
-  rotGain: 6000,       // how hard the RCS fights to reach the desired turn rate
-  stabGain: 2500,      // auto-stabilizer when not dragging (rad/s^2 per rad/s of spin)
+  rotSens: 0.025, rotGain: 6000, stabGain: 2500,
   grabRange: 3.0, coneDeg: 30, releaseKick: 0.1,
   camPosLag: 8, camRotLag: 10,
   room: { hx: 15, hy: 7.5, hz: 15 },
+  dock: { pos: new THREE.Vector3(0, 0, -13.7), maxSpeed: 0.8, maxAngleDeg: 10, maxOffset: 1.0 },
 };
 
+const CARGO = {
+  cube: { name: 'Steel Cube', color: 0xd8a04a, hx: 1, hy: 1, hz: 1, density: 1250, tolerance: 2.0,
+    brief: '10 t steel cube. Roomy tolerances (2.0 m/s). Straight shot to the dock.' },
+  beam: { name: 'Long Beam', color: 0x7ea0d8, hx: 0.5, hy: 0.5, hz: 3, density: 4167, tolerance: 2.0,
+    brief: '25 t beam. Heavy and awkward — pulled from its end it swings. Come in end-first.' },
+  tank: { name: 'Fragile Tank', color: 0x66dd88, hx: 0.9, hy: 0.9, hz: 0.9, density: 2572, tolerance: 0.3,
+    brief: '15 t fragile tank. Damages above 0.3 m/s contact — three strikes and the job fails. Slow is a skill.' },
+};
+
+const JOBS = [
+  { id: 'haul', name: 'First Haul', cargo: 'cube', spawn: [0, 0, 4], targetTime: 90, obstacles: [] },
+  { id: 'long', name: 'The Long Way', cargo: 'beam', spawn: [11, 2, 9], targetTime: 180,
+    obstacles: [{ x: -9, z: -4, w: 11, gap: 'right' }] },
+  { id: 'care', name: 'Handle With Care', cargo: 'tank', spawn: [12, -3, 10], targetTime: 240,
+    obstacles: [{ x: -9, z: -2, w: 11, gap: 'right' }, { x: 9, z: -8, w: 11, gap: 'left' }] },
+];
+
 const $ = id => document.getElementById(id);
-const overlay = $('overlay');
 
 async function boot() {
   await RAPIER.init();
@@ -102,12 +161,11 @@ async function boot() {
   // ---------- physics ----------
   const world = new RAPIER.World({ x: 0, y: 0, z: 0 });
   world.timestep = 1 / 60;
+  const evQueue = new RAPIER.EventQueue(true);
 
   const tug = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(0, 0, 10));
-  world.createCollider(RAPIER.ColliderDesc.cuboid(1, 0.6, 1.6).setDensity(260.4), tug); // ~2000 kg
-
-  const cube = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(0, 0, -6));
-  world.createCollider(RAPIER.ColliderDesc.cuboid(1, 1, 1).setDensity(1250), cube); // 10000 kg
+  const tugCol = world.createCollider(RAPIER.ColliderDesc.cuboid(1, 0.6, 1.6).setDensity(260.4)
+    .setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS), tug);
 
   const R = CFG.room;
   const walls = [
@@ -115,10 +173,16 @@ async function boot() {
     [0.5, R.hy, R.hz, -R.hx - 0.5, 0, 0], [0.5, R.hy, R.hz, R.hx + 0.5, 0, 0],
     [R.hx, R.hy, 0.5, 0, 0, -R.hz - 0.5], [R.hx, R.hy, 0.5, 0, 0, R.hz + 0.5],
   ];
+  const wallHandles = new Set();
   for (const [hx, hy, hz, x, y, z] of walls) {
     const b = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x, y, z));
-    world.createCollider(RAPIER.ColliderDesc.cuboid(hx, hy, hz), b);
+    const wcol = world.createCollider(RAPIER.ColliderDesc.cuboid(hx, hy, hz), b);
+    wallHandles.add(wcol.handle);
+    colliderKind.set(wcol.handle, 'wall');
   }
+
+  const colliderKind = new Map();  // collider handle -> 'tug' | 'cargo' | 'wall'
+  colliderKind.set(tugCol.handle, 'tug');
 
   // ---------- visuals ----------
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
@@ -136,7 +200,6 @@ async function boot() {
   sun.position.set(30, 40, -20);
   scene.add(sun);
 
-  // starfield
   {
     const n = 600, pos = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
@@ -148,7 +211,6 @@ async function boot() {
     scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xbfd2ff, size: 0.8 })));
   }
 
-  // tug + glowing thruster jets
   const tugMesh = new THREE.Mesh(new THREE.BoxGeometry(2, 1.2, 3.2),
     new THREE.MeshLambertMaterial({ color: 0x9fb8e8 }));
   const grabberMesh = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6),
@@ -169,26 +231,12 @@ async function boot() {
     return m;
   }
   const jets = {
-    back: makeJet(0, 0, 2.1, Math.PI / 2, 0),
-    front: makeJet(0, 0, -2.1, -Math.PI / 2, 0),
-    left: makeJet(-1.15, 0, 0, 0, Math.PI / 2),
-    right: makeJet(1.15, 0, 0, 0, -Math.PI / 2),
-    top: makeJet(0, -0.75, 0, 0, Math.PI),
-    bottom: makeJet(0, 0.75, 0, 0, 0),
+    back: makeJet(0, 0, 2.1, Math.PI / 2, 0), front: makeJet(0, 0, -2.1, -Math.PI / 2, 0),
+    left: makeJet(-1.15, 0, 0, 0, Math.PI / 2), right: makeJet(1.15, 0, 0, 0, -Math.PI / 2),
+    top: makeJet(0, -0.75, 0, 0, Math.PI), bottom: makeJet(0, 0.75, 0, 0, 0),
   };
-  function setJet(mesh, amount) {
-    mesh.visible = amount > 0.05;
-    mesh.scale.set(1, Math.min(1.4, Math.abs(amount)), 1);
-  }
+  const setJet = (m, a) => { m.visible = a > 0.05; m.scale.set(1, Math.min(1.4, Math.abs(a)), 1); };
 
-  // cargo cube + edge highlight
-  const cubeMesh = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2),
-    new THREE.MeshLambertMaterial({ color: 0xd8a04a }));
-  const cubeEdgeMat = new THREE.LineBasicMaterial({ color: 0xffffff });
-  cubeMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2, 2, 2)), cubeEdgeMat));
-  scene.add(cubeMesh);
-
-  // room: faint walls + bright edges (far wall is red = delivery target)
   const wallMat = new THREE.MeshLambertMaterial({ color: 0x38507e, transparent: true, opacity: 0.08 });
   const edgeMat = new THREE.LineBasicMaterial({ color: 0x4a6ab0 });
   const farEdgeMat = new THREE.LineBasicMaterial({ color: 0xff5555 });
@@ -205,17 +253,73 @@ async function boot() {
   grid.position.y = -R.hy + 0.01;
   scene.add(grid);
 
-  // guide line tug -> cube
+  // dock ring on the far wall
+  const dockMat = new THREE.MeshBasicMaterial({ color: 0x4a8fff });
+  const dock = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.08, 8, 40), dockMat);
+  dock.position.copy(CFG.dock.pos);
+  scene.add(dock);
+  const dockLight = new THREE.PointLight(0x4a8fff, 8, 10);
+  dockLight.position.copy(CFG.dock.pos).add(new THREE.Vector3(0, 0, 1));
+  scene.add(dockLight);
+
+  // guide line
   const guideGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
   const guide = new THREE.Line(guideGeo, new THREE.LineBasicMaterial({ color: 0x6699ff, transparent: true, opacity: 0.55 }));
   scene.add(guide);
 
-  // corner reference markers (visual only)
   [[0xff5555, 13, 6, -13], [0x55ff88, -13, 6, -13], [0xffcc55, 13, -6, 13]].forEach(([c, x, y, z]) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.5, 1.5), new THREE.MeshBasicMaterial({ color: c }));
     m.position.set(x, y, z);
     scene.add(m);
   });
+
+  // dynamic per-job objects
+  let cargo = null, cargoMesh = null, cargoDef = null;
+  const obstacleBodies = [], obstacleMeshes = [];
+  let joint = null, inRange = false;
+
+  const V = v => new THREE.Vector3(v.x, v.y, v.z);
+  const quatOf = b => { const r = b.rotation(); return new THREE.Quaternion(r.x, r.y, r.z, r.w); };
+
+  function buildObstacles(list) {
+    for (const b of obstacleBodies) world.removeRigidBody(b);
+    obstacleBodies.length = 0;
+    for (const m of obstacleMeshes) scene.remove(m);
+    obstacleMeshes.length = 0;
+    for (const o of list) {
+      const hx = o.w / 2;
+      const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(o.x, 0, o.z));
+      const col = world.createCollider(RAPIER.ColliderDesc.cuboid(hx, R.hy, 0.3), body);
+      colliderKind.set(col.handle, 'wall');
+      obstacleBodies.push(body);
+      const geo = new THREE.BoxGeometry(o.w, R.hy * 2, 0.6);
+      const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x51628a }));
+      m.position.set(o.x, 0, o.z);
+      scene.add(m);
+      obstacleMeshes.push(m);
+      const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0x6a7fb8 }));
+      e.position.set(o.x, 0, o.z);
+      scene.add(e);
+      obstacleMeshes.push(e);
+    }
+  }
+
+  function spawnCargo(typeKey, pos) {
+    if (cargo) { world.removeRigidBody(cargo); scene.remove(cargoMesh); }
+    const def = CARGO[typeKey];
+    cargoDef = def;
+    cargo = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(pos[0], pos[1], pos[2]));
+    const col = world.createCollider(RAPIER.ColliderDesc.cuboid(def.hx, def.hy, def.hz)
+      .setDensity(def.density).setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS), cargo);
+    colliderKind.set(col.handle, 'cargo');
+    cargoMesh = new THREE.Mesh(new THREE.BoxGeometry(def.hx * 2, def.hy * 2, def.hz * 2),
+      new THREE.MeshLambertMaterial({ color: def.color }));
+    const edgeMatC = new THREE.LineBasicMaterial({ color: 0xffffff });
+    cargoMesh.add(new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(def.hx * 2, def.hy * 2, def.hz * 2)), edgeMatC));
+    cargoMesh.userData.edgeMat = edgeMatC;
+    scene.add(cargoMesh);
+  }
 
   // ---------- input ----------
   const zoneL = $('zoneL'), zoneR = $('zoneR');
@@ -260,7 +364,6 @@ async function boot() {
     base.style.left = (stickOrigin.x - 55) + 'px'; base.style.top = (stickOrigin.y - 55) + 'px';
     knob.style.left = (stickOrigin.x + dx - 24) + 'px'; knob.style.top = (stickOrigin.y + dy - 24) + 'px';
   }
-
   function bindHold(id, set) {
     const el = $(id);
     el.addEventListener('pointerdown', e => { e.preventDefault(); set(true); el.classList.add('active'); });
@@ -278,34 +381,30 @@ async function boot() {
   const k = c => keys.has(c) ? 1 : 0;
 
   $('bGrab').addEventListener('pointerdown', toggleGrab);
+  $('hudMenu').addEventListener('pointerdown', showMenu);
 
   // ---------- grab ----------
-  let joint = null, inRange = false, wasLocked = false;
-  const V = v => new THREE.Vector3(v.x, v.y, v.z);
-  function quatOf(b) { const r = b.rotation(); return new THREE.Quaternion(r.x, r.y, r.z, r.w); }
-
   function grabPoint() {
-    const tq = quatOf(tug);
-    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(tq);
+    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(quatOf(tug));
     return V(tug.translation()).add(fwd.multiplyScalar(2.4));
   }
-
   function checkRange() {
-    if (joint) return false;
-    const gp = grabPoint(), to = V(cube.translation()).sub(gp);
+    if (!cargo || joint) return false;
+    const gp = grabPoint(), to = V(cargo.translation()).sub(gp);
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(quatOf(tug));
     return to.length() <= CFG.grabRange && fwd.angleTo(to) <= THREE.MathUtils.degToRad(CFG.coneDeg);
   }
-
   function toggleGrab() {
+    if (state !== 'flying') return;
     if (joint) {
       world.removeImpulseJoint(joint, true); joint = null;
-      const dir = V(cube.translation()).sub(V(tug.translation())).normalize();
-      cube.applyImpulse({ x: dir.x * CFG.releaseKick * 10000, y: dir.y * CFG.releaseKick * 10000, z: dir.z * CFG.releaseKick * 10000 }, true);
+      const dir = V(cargo.translation()).sub(V(tug.translation())).normalize();
+      const m = cargo.mass();
+      cargo.applyImpulse({ x: dir.x * CFG.releaseKick * m, y: dir.y * CFG.releaseKick * m, z: dir.z * CFG.releaseKick * m }, true);
       return;
     }
     if (!inRange) return;
-    const tp = V(tug.translation()), tq = quatOf(tug), cp = V(cube.translation()), cq = quatOf(cube);
+    const tp = V(tug.translation()), tq = quatOf(tug), cp = V(cargo.translation()), cq = quatOf(cargo);
     const P = grabPoint();
     const qi = q => q.clone().invert();
     const a1 = P.clone().sub(tp).applyQuaternion(qi(tq));
@@ -314,10 +413,16 @@ async function boot() {
     const jd = RAPIER.JointData.fixed(
       { x: a1.x, y: a1.y, z: a1.z }, { x: r1.x, y: r1.y, z: r1.z, w: r1.w },
       { x: a2.x, y: a2.y, z: a2.z }, { x: r2.x, y: r2.y, z: r2.z, w: r2.w });
-    joint = world.createImpulseJoint(jd, tug, cube, true);
+    joint = world.createImpulseJoint(jd, tug, cargo, true);
   }
 
-  // ---------- rotation control (rate control + auto-stabilizer) ----------
+  function snapCamera() {
+    const q = quatOf(tug);
+    camera.position.copy(new THREE.Vector3(0, 2.2, 7).applyQuaternion(q).add(V(tug.translation())));
+    camera.quaternion.copy(q);
+  }
+
+  // ---------- rotation control ----------
   function rotControl() {
     const q = quatOf(tug);
     const w = V(tug.angvel());
@@ -331,38 +436,211 @@ async function boot() {
       tx = -wl.x * CFG.stabGain;
       ty = -wl.y * CFG.stabGain;
     }
-    const tz = -wl.z * CFG.stabGain;
+    let tz = -wl.z * CFG.stabGain;
     if (holdKill) { tx = -wl.x * CFG.rotGain * 2; ty = -wl.y * CFG.rotGain * 2; tz = -wl.z * CFG.rotGain * 2; }
     const t = new THREE.Vector3(tx * scale, ty * scale, tz * scale).applyQuaternion(q);
     tug.addTorque({ x: t.x, y: t.y, z: t.z }, true);
     lookDx = lookDy = 0;
   }
 
-  // ---------- tutorial ----------
+  // ---------- job state ----------
+  let state = 'loading';
+  let currentJob = -1;
+  let jobStart = 0, elapsed = 0;
+  let strikes = 0, impacts = 0, maxImpact = 0;
+  let briefing = false, tut = 0, wasLocked = false, dockedAt = 0;
+  const flash = $('flash');
+
+  function cleanupCargo() {
+    if (joint) { world.removeImpulseJoint(joint, true); joint = null; }
+    if (cargo) { world.removeRigidBody(cargo); cargo = null; }
+    if (cargoMesh) { scene.remove(cargoMesh); cargoMesh = null; }
+  }
+
+  function startJob(i) {
+    currentJob = i;
+    const job = JOBS[i];
+    buildObstacles(job.obstacles);
+    spawnCargo(job.cargo, job.spawn);
+    dock.visible = dockLight.visible = true;
+    jobStart = performance.now(); elapsed = 0;
+    strikes = 0; impacts = 0; maxImpact = 0;
+    briefing = true; tut = 0; wasLocked = false;
+    state = 'flying';
+    $('menu').classList.add('hidden');
+    $('result').classList.add('hidden');
+    $('hudMenu').classList.remove('hidden');
+    tug.setTranslation({ x: 0, y: 0, z: 10 }, true);
+    tug.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    tug.setAngvel({ x: 0, y: 0, z: 0 }, true);
+    snapCamera();
+  }
+
+  function startFree() {
+    currentJob = -1;
+    buildObstacles([]);
+    spawnCargo('cube', [0, 0, -6]);
+    dock.visible = dockLight.visible = false;
+    briefing = false; strikes = 0; impacts = 0; maxImpact = 0;
+    state = 'flying';
+    $('menu').classList.add('hidden');
+    $('result').classList.add('hidden');
+    $('hudMenu').classList.remove('hidden');
+    tug.setTranslation({ x: 0, y: 0, z: 10 }, true);
+    tug.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    tug.setAngvel({ x: 0, y: 0, z: 0 }, true);
+    snapCamera();
+  }
+
+  function showMenu() {
+    state = 'menu';
+    cleanupCargo();
+    buildObstacles([]);
+    $('menu').classList.remove('hidden');
+    $('result').classList.add('hidden');
+    $('dockPanel').classList.add('hidden');
+    $('hudMenu').classList.add('hidden');
+    statusEl.textContent = ''; speedEl.textContent = '';
+    refreshCards();
+  }
+
+  function finish(success, reason) {
+    state = 'result';
+    if (joint) { world.removeImpulseJoint(joint, true); joint = null; }
+    const t = elapsed;
+    let bestLine = '';
+    if (success && currentJob >= 0) {
+      const key = 'cd-best-' + JOBS[currentJob].id;
+      const best = parseFloat(localStorage.getItem(key) || '0');
+      if (!best || t < best) { localStorage.setItem(key, String(t)); bestLine = '<br>New best time!'; }
+      else bestLine = '<br>Best: ' + best.toFixed(1) + ' s';
+    }
+    $('resTitle').textContent = success ? 'JOB COMPLETE' : 'JOB FAILED';
+    $('resTitle').style.color = success ? '#7dff9e' : '#ff7d7d';
+    $('resStats').innerHTML = (success ? '' : reason + '<br>') +
+      'Time: <b>' + t.toFixed(1) + ' s</b>' +
+      (currentJob >= 0 ? ' (target ' + JOBS[currentJob].targetTime + ' s)' : '') + bestLine +
+      '<br>Hard impacts: <b>' + impacts + '</b>' +
+      '<br>Max impact: <b>' + maxImpact.toFixed(2) + ' m/s</b>' +
+      (currentJob >= 0 ? ' (limit ' + CARGO[JOBS[currentJob].cargo].tolerance + ' m/s)' : '');
+    $('bNext').classList.toggle('hidden', !(success && currentJob >= 0 && currentJob < JOBS.length - 1));
+    $('result').classList.remove('hidden');
+    $('dockPanel').classList.add('hidden');
+  }
+
+  // ---------- collision damage ----------
+  function handleContacts() {
+    evQueue.drainCollisionEvents((h1, h2, started) => {
+      if (!started || !cargo) return;
+      const k1 = colliderKind.get(h1), k2 = colliderKind.get(h2);
+      if (!k1 || !k2) return;
+      let other = null;
+      if (k1 === 'cargo') other = k2; else if (k2 === 'cargo') other = k1; else return;
+      if (other === 'cargo') return;
+      const cv = V(cargo.linvel());
+      const ov = other === 'tug' ? V(tug.linvel()) : new THREE.Vector3();
+      const speed = cv.sub(ov).length();
+      if (speed > cargoDef.tolerance) {
+        impacts++; maxImpact = Math.max(maxImpact, speed);
+        if (cargoDef.tolerance <= 0.5) {
+          strikes++;
+          flash.style.transition = 'none'; flash.style.opacity = '0.45';
+          requestAnimationFrame(() => { flash.style.transition = 'opacity .5s'; flash.style.opacity = '0'; });
+          if (strikes >= 3) finish(false, 'Three strikes — the tank is done for.');
+        }
+      }
+    });
+  }
+
+  // ---------- dock ----------
+  const dpSpeed = $('dpSpeed'), dpAlign = $('dpAlign'), dpOffset = $('dpOffset'), dockPanel = $('dockPanel');
+  function dockCheck() {
+    if (currentJob < 0 || !cargo) return;
+    const cp = V(cargo.translation());
+    const dist = cp.distanceTo(CFG.dock.pos);
+    const near = dist < 12;
+    dockPanel.classList.toggle('hidden', !near || joint === null);
+    if (!near) { dockMat.color.set(0x4a8fff); return; }
+    const speed = V(cargo.linvel()).length();
+    const axes = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)];
+    const q = quatOf(cargo);
+    let align = 180;
+    for (const a of axes) {
+      const w = a.applyQuaternion(q);
+      const ang = Math.min(w.angleTo(CFG.dockNormal), w.angleTo(CFG.dockNormal.clone().negate()));
+      align = Math.min(align, THREE.MathUtils.radToDeg(ang));
+    }
+    const D = CFG.dock;
+    const okS = speed < D.maxSpeed, okA = align < D.maxAngleDeg, okO = dist < D.maxOffset;
+    dpSpeed.innerHTML = 'Speed ' + speed.toFixed(2) + ' m/s <span class="' + (okS ? 'ok' : 'bad') + '">/ ' + D.maxSpeed + '</span>';
+    dpAlign.innerHTML = 'Align ' + align.toFixed(0) + '° <span class="' + (okA ? 'ok' : 'bad') + '">/ ' + D.maxAngleDeg + '°</span>';
+    dpOffset.innerHTML = 'Offset ' + dist.toFixed(2) + ' m <span class="' + (okO ? 'ok' : 'bad') + '">/ ' + D.maxOffset + '</span>';
+    const allOk = okS && okA && okO;
+    dockMat.color.set(allOk ? 0x4fff88 : 0x4a8fff);
+    dockLight.color.set(allOk ? 0x4fff88 : 0x4a8fff);
+    if (allOk) {
+      elapsed = (performance.now() - jobStart) / 1000;
+      if (joint) { world.removeImpulseJoint(joint, true); joint = null; }
+      cargo.setBodyType(RAPIER.RigidBodyType.Fixed, true);
+      cargo.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      dockedAt = performance.now();
+      guide.visible = false;
+      dockPanel.classList.add('hidden');
+      state = 'docked';
+    }
+  }
+
+  // ---------- status / tutorial ----------
   const statusEl = $('status'), speedEl = $('speed'), bGrab = $('bGrab');
-  let tut = 0;
-  function updateTutorial(dist) {
+  function updateStatus(distCargo, distDock) {
     let msg = '', go = false;
-    if (tut === 0) {
-      msg = '1/4 — Drag the LEFT side to move. Follow the blue line to the orange cube (' + dist.toFixed(0) + ' m).';
-      if (dist < 14) tut = 1;
-    } else if (tut === 1) {
-      msg = '2/4 — Slow down. Turn so the + sits on a flat face of the cube (' + dist.toFixed(1) + ' m).';
-      if (inRange) tut = 2;
-    } else if (tut === 2) {
-      msg = '3/4 — IN RANGE! Tap GRAB now.';
-      go = true;
-      if (joint) tut = 3;
-    } else if (tut === 3) {
-      msg = '4/4 — Locked on! Gently push it toward the RED wall, then tap GRAB to let go.';
-      if (wasLocked && !joint) tut = 4;
-    } else {
-      msg = joint ? 'Cargo locked — GRAB to release.' : 'Free flight. Grab the cube again any time.';
+    const job = currentJob >= 0 ? JOBS[currentJob] : null;
+    if (briefing && job) {
+      msg = job.name + ' — ' + CARGO[job.cargo].brief;
+      if (stick.x || stick.y || holdUp || holdDown || lookId !== null) briefing = false;
+    } else if (job && tut < 3) {
+      if (tut === 0) {
+        msg = '1/3 — Grab the ' + CARGO[job.cargo].name + ' (' + distCargo.toFixed(0) + ' m).';
+        if (inRange) tut = 1;
+      } else if (tut === 1) {
+        msg = '2/3 — IN RANGE! Tap GRAB.';
+        go = true;
+        if (joint) tut = 2;
+      } else {
+        msg = '3/3 — Haul it to the dock ring on the red wall (' + distDock.toFixed(0) + ' m).';
+        if (wasLocked && !joint) tut = 3;
+      }
+    } else if (joint) {
+      msg = (job ? job.name + ': ' : '') + 'Dock ' + distDock.toFixed(0) + ' m — slow down, square up, ease in.';
+    } else if (cargo) {
+      msg = 'Grab the ' + cargoDef.name + ' (' + distCargo.toFixed(0) + ' m).';
     }
     wasLocked = !!joint;
     statusEl.textContent = msg;
     statusEl.classList.toggle('go', go || !!joint);
   }
+
+  // ---------- menu ----------
+  function refreshCards() {
+    const el = $('jobCards');
+    el.innerHTML = '';
+    JOBS.forEach((job, i) => {
+      const best = parseFloat(localStorage.getItem('cd-best-' + job.id) || '0');
+      const d = document.createElement('div');
+      d.className = 'card';
+      d.innerHTML = '<h2>' + (i + 1) + '. ' + job.name + '</h2>' +
+        '<div class="cargo">' + CARGO[job.cargo].name + ' — target ' + job.targetTime + ' s</div>' +
+        '<div class="desc">' + CARGO[job.cargo].brief + '</div>' +
+        (best ? '<div class="best">Best: ' + best.toFixed(1) + ' s</div>' : '');
+      d.addEventListener('click', () => startJob(i));
+      el.appendChild(d);
+    });
+  }
+  $('freeCard').addEventListener('click', startFree);
+  $('bRetry').addEventListener('click', () => startJob(currentJob));
+  $('bNext').addEventListener('click', () => startJob(currentJob + 1));
+  $('bMenu2').addEventListener('click', showMenu);
+  CFG.dockNormal = new THREE.Vector3(0, 0, 1);
 
   // ---------- main loop ----------
   let last = performance.now();
@@ -371,52 +649,79 @@ async function boot() {
     requestAnimationFrame(tick);
     const dt = Math.min((now - last) / 1000, 0.05); last = now;
 
-    const tq = quatOf(tug);
-    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(tq);
-    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(tq);
-    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(tq);
+    if (state === 'flying') {
+      const tq = quatOf(tug);
+      const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(tq);
+      const right = new THREE.Vector3(1, 0, 0).applyQuaternion(tq);
+      const up = new THREE.Vector3(0, 1, 0).applyQuaternion(tq);
 
-    const sY = -stick.y - k('KeyW') + k('KeyS');
-    const sX = stick.x + k('KeyD') - k('KeyA');
-    const sU = (holdUp ? 1 : 0) + k('Space') - (holdDown ? 1 : 0) - k('ControlLeft');
+      const sY = -stick.y - k('KeyW') + k('KeyS');
+      const sX = stick.x + k('KeyD') - k('KeyA');
+      const sU = (holdUp ? 1 : 0) + k('Space') - (holdDown ? 1 : 0) - k('ControlLeft');
 
-    tug.resetForces(true); tug.resetTorques(true);
-    const f = fwd.multiplyScalar(sY * CFG.mainThrust)
-      .add(right.multiplyScalar(sX * CFG.rcsThrust))
-      .add(up.multiplyScalar(sU * CFG.rcsThrust));
-    tug.addForce({ x: f.x, y: f.y, z: f.z }, true);
+      tug.resetForces(true); tug.resetTorques(true);
+      const f = fwd.multiplyScalar(sY * CFG.mainThrust)
+        .add(right.multiplyScalar(sX * CFG.rcsThrust))
+        .add(up.multiplyScalar(sU * CFG.rcsThrust));
+      tug.addForce({ x: f.x, y: f.y, z: f.z }, true);
 
-    rotControl();
+      rotControl();
+      inRange = checkRange();
+      world.step(evQueue);
+      handleContacts();
 
-    inRange = checkRange();
-    world.step();
+      if (state === 'flying' && currentJob >= 0) dockCheck();
+      if (state === 'flying') elapsed = (performance.now() - jobStart) / 1000;
 
-    tugMesh.position.copy(V(tug.translation()));
-    tugMesh.quaternion.copy(quatOf(tug));
-    cubeMesh.position.copy(V(cube.translation()));
-    cubeMesh.quaternion.copy(quatOf(cube));
+      tugMesh.position.copy(V(tug.translation()));
+      tugMesh.quaternion.copy(quatOf(tug));
+      if (cargoMesh && cargo) {
+        cargoMesh.position.copy(V(cargo.translation()));
+        cargoMesh.quaternion.copy(quatOf(cargo));
+        cargoMesh.userData.edgeMat.color.set(joint ? 0x66ddff : inRange ? 0x66ff99 : 0xffffff);
+      }
 
-    const tp = V(tug.translation()), cp = V(cube.translation());
-    const gp = grabPoint();
-    guideGeo.attributes.position.setXYZ(0, gp.x, gp.y, gp.z);
-    guideGeo.attributes.position.setXYZ(1, cp.x, cp.y, cp.z);
-    guideGeo.attributes.position.needsUpdate = true;
-    guide.visible = !joint;
+      const tp = V(tug.translation());
+      const cp = cargo ? V(cargo.translation()) : tp;
+      const gp = grabPoint();
+      if (joint && currentJob >= 0) {
+        guideGeo.attributes.position.setXYZ(0, cp.x, cp.y, cp.z);
+        guideGeo.attributes.position.setXYZ(1, CFG.dock.pos.x, CFG.dock.pos.y, CFG.dock.pos.z);
+      } else {
+        guideGeo.attributes.position.setXYZ(0, gp.x, gp.y, gp.z);
+        guideGeo.attributes.position.setXYZ(1, cp.x, cp.y, cp.z);
+      }
+      guideGeo.attributes.position.needsUpdate = true;
+      guide.visible = !!cargo && !joint;
 
-    const camTarget = new THREE.Vector3(0, 2.2, 7).applyQuaternion(quatOf(tug)).add(tp);
-    camera.position.lerp(camTarget, 1 - Math.exp(-CFG.camPosLag * dt));
-    camera.quaternion.slerp(quatOf(tug), 1 - Math.exp(-CFG.camRotLag * dt));
+      const camTarget = new THREE.Vector3(0, 2.2, 7).applyQuaternion(quatOf(tug)).add(tp);
+      camera.position.lerp(camTarget, 1 - Math.exp(-CFG.camPosLag * dt));
+      camera.quaternion.slerp(quatOf(tug), 1 - Math.exp(-CFG.camRotLag * dt));
 
-    setJet(jets.back, sY); setJet(jets.front, -sY);
-    setJet(jets.right, sX); setJet(jets.left, -sX);
-    setJet(jets.bottom, sU); setJet(jets.top, -sU);
+      setJet(jets.back, sY); setJet(jets.front, -sY);
+      setJet(jets.right, sX); setJet(jets.left, -sX);
+      setJet(jets.bottom, sU); setJet(jets.top, -sU);
 
-    grabberMesh.material.color.set(joint ? 0xff4444 : inRange ? 0x66ff99 : 0x445577);
-    cubeEdgeMat.color.set(joint ? 0x66ddff : inRange ? 0x66ff99 : 0xffffff);
-    bGrab.classList.toggle('grabbable', inRange && !joint);
-    updateTutorial(tp.distanceTo(cp));
-    const lv = tug.linvel();
-    speedEl.textContent = Math.hypot(lv.x, lv.y, lv.z).toFixed(1) + ' m/s';
+      grabberMesh.material.color.set(joint ? 0xff4444 : inRange ? 0x66ff99 : 0x445577);
+      bGrab.classList.toggle('grabbable', inRange && !joint);
+      const distDock = cp.distanceTo(CFG.dock.pos);
+      updateStatus(tp.distanceTo(cp), distDock);
+      const lv = tug.linvel();
+      speedEl.textContent = Math.hypot(lv.x, lv.y, lv.z).toFixed(1) + ' m/s · ' +
+        (currentJob >= 0 ? elapsed.toFixed(0) + ' s' : 'free flight');
+    } else if (state === 'docked') {
+      tugMesh.position.copy(V(tug.translation()));
+      tugMesh.quaternion.copy(quatOf(tug));
+      if (cargoMesh && cargo) { cargoMesh.position.copy(V(cargo.translation())); cargoMesh.quaternion.copy(quatOf(cargo)); }
+      if (performance.now() - dockedAt > 1200) finish(true, '');
+    } else if (state === 'menu' || state === 'result') {
+      const a = now * 0.00008;
+      camera.position.set(Math.cos(a) * 26, 10, Math.sin(a) * 26);
+      camera.lookAt(0, 0, -4);
+      tugMesh.position.copy(V(tug.translation()));
+      tugMesh.quaternion.copy(quatOf(tug));
+      if (cargoMesh && cargo) { cargoMesh.position.copy(V(cargo.translation())); cargoMesh.quaternion.copy(quatOf(cargo)); }
+    }
 
     renderer.render(scene, camera);
   }
@@ -426,12 +731,14 @@ async function boot() {
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
     renderer.setSize(innerWidth, innerHeight);
   });
+
+  showMenu();
 }
 
 $('startBtn').addEventListener('click', async () => {
   $('errMsg').textContent = '';
   $('startBtn').textContent = 'LOADING…';
-  try { await boot(); overlay.style.display = 'none'; }
+  try { await boot(); $('startScreen').classList.add('hidden'); }
   catch (err) {
     $('startBtn').textContent = 'TAP TO RETRY';
     $('errMsg').textContent = 'Failed to load physics/3D from CDN: ' + err.message + ' — check internet connection and reload.';
