@@ -1,26 +1,33 @@
-# Cargo Drift — Pocket Prototype (browser, M0+M1)
+# Cargo Drift — Pocket Prototype (browser + APK, M0+M1)
 
-Phone-light browser version of the Cargo Drift prototype: one `index.html`, no install,
-no build tools, no GPU required. Runs in any modern mobile browser (also works on desktop).
+Phone-light version of the Cargo Drift prototype: one `index.html`, no install,
+no build tools, no GPU required. Runs in any modern mobile browser (also works on desktop)
+and ships as a real Android APK via Capacitor + GitHub Actions.
 
 Same scope and tuning as the Godot version: 2 t tug, 80 kN main / 20 kN RCS thrusters,
 zero gravity, zero damping, 10 t cargo cube, 2 m / 30° grabber cone, magnetic lock,
 0.1 m/s release kick.
 
-## Run it on your phone (pick one)
+## Install as an Android app (APK)
 
-**Option A — GitHub Pages (best, once):**
-1. Make this repo **public** (Settings → General → Danger Zone → Change visibility).
-   GitHub Pages on private repos needs a paid plan.
-2. Settings → Pages → Source: **Deploy from a branch** → Branch: `main`, folder `/ (root)` → Save.
-3. Wait ~1 minute, then open `https://vimpide.github.io/<repo-name>/` on your phone.
+1. Open the repo's **Releases** page → the **"Cargo Drift — latest APK"** release.
+2. Download `app-debug.apk` on your phone.
+3. Open it; Android asks to allow installs from your browser ("install unknown apps") — allow once.
+4. Install. You get a "Cargo Drift" launcher icon, landscape fullscreen, screen stays awake.
 
-**Option B — open the file directly:**
-1. Download `index.html` from this repo onto the phone.
-2. Open it with Chrome/Firefox (internet needed once, for the physics + 3D libraries from CDN).
+The APK is a debug build signed with a CI-generated key — fine for personal use.
+Every push that touches `www/` or `android/` rebuilds it automatically (`.github/workflows/apk.yml`).
 
-**Desktop test:** just open `index.html` in a browser, or `python3 -m http.server` in this
-folder and visit `http://localhost:8000`.
+## Run in a browser instead
+
+**GitHub Pages (needs the repo public):** Settings → Pages → Deploy from branch `main` / root,
+then open `https://vimpide.github.io/<repo-name>/` on your phone.
+
+**Directly:** download `index.html` (plus the icon/manifest files if you want the PWA bits)
+and open it in Chrome/Firefox — internet needed for the first load (CDN libraries).
+
+**Desktop test:** open `index.html`, or `python3 -m http.server` and visit `http://localhost:8000`.
+
 
 ## Controls (touch)
 

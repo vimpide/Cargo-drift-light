@@ -1,0 +1,14 @@
+{
+  "name": "cargo-drift-pocket",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cargo Drift pocket prototype - browser + Capacitor APK",
+  "scripts": {
+    "sync": "cp index.html manifest.webmanifest sw.js icon-192.png icon-512.png www/ && npx cap copy android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.1",
+    "@capacitor/cli": "^6.2.1",
+    "@capacitor/core": "^6.2.1"
+  }
+}
